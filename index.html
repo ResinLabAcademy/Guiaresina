@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Generador de Carruseles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@700&family=Dancing+Script:wght@700&family=Montserrat:wght@700&family=Pacifico&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root { --bg:#f6f3ee; --card:#fff; --ink:#1d1b19; --muted:#6b6560; --line:#e2dcd3; --accent:#b8862b; }
@@ -13,13 +16,13 @@
   header h1 { margin:0; font-size:20px; }
   main { display:grid; grid-template-columns: 380px 1fr; gap:24px; padding:24px; max-width:1300px; margin:0 auto; }
   @media (max-width: 900px) { main { grid-template-columns:1fr; } }
-  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; min-width:0; }
   h2 { font-size:15px; margin:0 0 12px; }
   label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
   input, textarea, select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
   textarea { min-height:80px; resize:vertical; }
-  .row { display:flex; gap:8px; }
-  .row > * { flex:1; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .row > * { flex:1; min-width:120px; }
   button { padding:10px 14px; border:0; border-radius:8px; background:var(--ink); color:#fff; font:inherit; cursor:pointer; }
   button.secondary { background:#eee8de; color:var(--ink); }
   button:disabled { opacity:.5; cursor:not-allowed; }
@@ -27,22 +30,27 @@
   .slide-card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
   .slide-card textarea { min-height:60px; margin-top:6px; }
   .slide-card .img-row { display:flex; gap:6px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  .slide-card .img-row select { width:auto; flex:1; min-width:140px; }
   .thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; margin-top:8px; }
   .thumbs img { width:100%; border-radius:6px; cursor:pointer; border:3px solid transparent; }
   .thumbs img.sel { border-color:var(--accent); }
   .preview { display:flex; gap:12px; overflow-x:auto; padding-bottom:8px; }
-  .preview canvas { height:420px; width:auto; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.15); flex-shrink:0; }
+  .preview canvas { height:460px; width:auto; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.15); flex-shrink:0; }
   .status { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
   .caption { white-space:pre-wrap; background:#faf8f4; border:1px dashed var(--line); padding:12px; border-radius:8px; font-size:14px; }
   .inline { display:flex; align-items:center; gap:6px; font-size:13px; margin-top:8px; }
   .inline input { width:auto; }
+  .styles { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; }
+  .styles label { margin:0; border:2px solid var(--line); border-radius:8px; padding:6px; text-align:center; cursor:pointer; font-size:12px; color:var(--ink); }
+  .styles input { display:none; }
+  .styles label:has(input:checked) { border-color:var(--accent); background:#fbf6ea; font-weight:700; }
 </style>
 </head>
 <body>
 <header><h1>Generador de Carruseles</h1></header>
 
 <main>
-  <!-- COLUMNA IZQUIERDA: configuración -->
+  <!-- COLUMNA IZQUIERDA -->
   <div>
     <section>
       <h2>1. Ajustes de la API</h2>
@@ -63,14 +71,8 @@
 
       <label>Nicho</label>
       <select id="niche">
-        <option>Bisutería</option>
-        <option>Resina</option>
-        <option>Velas</option>
-        <option>Uñas</option>
-        <option>Jabón</option>
-        <option>Teje (crochet)</option>
-        <option>Postres</option>
-        <option>Otro</option>
+        <option>Bisutería</option><option>Resina</option><option>Velas</option><option>Uñas</option>
+        <option>Jabón</option><option>Teje (crochet)</option><option>Postres</option><option>Otro</option>
       </select>
 
       <div class="row">
@@ -81,31 +83,38 @@
         <div>
           <label>Formato</label>
           <select id="format">
-            <option value="ig">Instagram carrusel 4:5 (1080×1350)</option>
+            <option value="ig">Instagram 4:5 (1080×1350)</option>
             <option value="fb">Facebook 4:5 (1080×1350)</option>
             <option value="tt">TikTok 9:16 (1080×1920)</option>
           </select>
         </div>
       </div>
 
-      <div class="row">
-        <div>
-          <label>Tipografía</label>
-          <select id="font">
-            <option value="Georgia, serif">Serif elegante (Georgia)</option>
-            <option value="Helvetica, Arial, sans-serif">Sans moderna</option>
-            <option value="'Trebuchet MS', sans-serif">Sans amigable</option>
-            <option value="'Impact', 'Arial Black', sans-serif">Impacto (titulares)</option>
-          </select>
-        </div>
-        <div>
-          <label>Estilo</label>
-          <select id="style">
-            <option value="editorial">Editorial (minimal)</option>
-            <option value="bold">Llamativo (banda de color)</option>
-          </select>
-        </div>
+      <label>Estilo por defecto (puedes cambiarlo en cada slide)</label>
+      <div class="styles" id="styleGroup">
+        <label><input type="radio" name="style" value="editorial" checked><span>Editorial</span></label>
+        <label><input type="radio" name="style" value="bold"><span>Banda color</span></label>
+        <label><input type="radio" name="style" value="fullbleed"><span>Foto completa</span></label>
+        <label><input type="radio" name="style" value="polaroid"><span>Tarjeta</span></label>
+        <label><input type="radio" name="style" value="minimal"><span>Minimal</span></label>
+        <label><input type="radio" name="style" value="luxe"><span>Lujo oscuro</span></label>
+        <label><input type="radio" name="style" value="cita"><span>Cita circular</span></label>
+        <label><input type="radio" name="style" value="kraft"><span>Papel kraft</span></label>
       </div>
+
+      <label>Tipografía</label>
+      <select id="font">
+        <option value="'Playfair Display', Georgia, serif">Playfair Display (elegante)</option>
+        <option value="'Cormorant Garamond', Georgia, serif">Cormorant Garamond (editorial fina)</option>
+        <option value="Georgia, serif">Georgia (clásica)</option>
+        <option value="'Montserrat', Arial, sans-serif">Montserrat (moderna)</option>
+        <option value="Helvetica, Arial, sans-serif">Helvetica (neutra)</option>
+        <option value="'Trebuchet MS', sans-serif">Trebuchet (amigable)</option>
+        <option value="'Bebas Neue', Impact, sans-serif">Bebas Neue (titular fuerte)</option>
+        <option value="Impact, 'Arial Black', sans-serif">Impacto</option>
+        <option value="'Dancing Script', cursive">Dancing Script (manuscrita)</option>
+        <option value="'Pacifico', cursive">Pacifico (juguetona)</option>
+      </select>
 
       <div class="row">
         <div>
@@ -121,18 +130,19 @@
           <input type="color" id="accent" value="#d6336c">
         </div>
       </div>
+      <div class="hint">El acento se usa en la banda, los diseños sencillos y el marco del CTA.</div>
 
-      <label>Palabra clave del CTA (la defines tú en el último slide)</label>
+      <label>Palabra clave del CTA</label>
       <input type="text" id="keyword" placeholder="Ej: BISUTERÍA">
 
-      <label>Fuente de fondos</label>
+      <label>Fondo del gancho y del CTA</label>
       <select id="bgSource">
         <option value="mine">Mis fotos</option>
         <option value="pexels">Pexels</option>
         <option value="unsplash">Unsplash</option>
       </select>
-      <div class="hint">Puedes cambiar la fuente por slide en la sección 4.</div>
 
+      <div class="inline"><input type="checkbox" id="upper"> <span>Gancho y CTA en mayúsculas</span></div>
       <div class="inline"><input type="checkbox" id="wantCaption" checked> <span>Generar caption para publicar</span></div>
 
       <div class="row" style="margin-top:14px">
@@ -142,17 +152,23 @@
     </section>
   </div>
 
-  <!-- COLUMNA DERECHA: slides, preview, descarga -->
+  <!-- COLUMNA DERECHA -->
   <div>
     <section>
-      <h2>3. Mis fotos (para subir)</h2>
+      <h2>3. Mis imágenes</h2>
+      <label>Mis fotos (para gancho y CTA)</label>
       <input type="file" id="myPhotos" accept="image/*" multiple>
-      <div class="hint">Sube tus fotos aquí. Luego las asignas a cada slide en la sección 4.</div>
       <div class="thumbs" id="myThumbs"></div>
+
+      <label>Mis diseños (imagen completa para slides de contenido)</label>
+      <input type="file" id="myDesigns" accept="image/*" multiple>
+      <div class="hint">Cada diseño se usa como fondo total del slide y el texto va encima. Mejor en 1080 px de ancho o más.</div>
+      <div class="thumbs" id="designThumbs"></div>
     </section>
 
     <section style="margin-top:16px">
       <h2>4. Slides</h2>
+      <div class="hint" style="margin-bottom:8px">Gancho y CTA: foto de fondo. Slides de contenido: diseño sencillo generado o tu propio diseño.</div>
       <div id="slides"><div class="hint">Genera los textos para ver los slides aquí.</div></div>
       <div class="row" style="margin-top:8px">
         <button class="secondary" id="renderBtn" disabled>Actualizar vista previa</button>
@@ -179,14 +195,19 @@
 
 <script>
 // ============ ESTADO ============
-const state = {
-  slides: [],        // [{text, bgSource, bgUrl, bgImg, bgCredit}]
-  caption: "",
-  myImages: []       // [{url, img}]
-};
-
+const state = { slides: [], caption: "", myImages: [], myDesigns: [] };
 const $ = id => document.getElementById(id);
 const FORMATS = { ig:[1080,1350], fb:[1080,1350], tt:[1080,1920] };
+const CREAM = "#f7efe2", GOLD = "#d4a84b", KRAFT = "#c9a77c";
+const PATTERNS = [
+  ["marco", "Marco"], ["lineas", "Líneas"], ["circulos", "Círculos"],
+  ["puntos", "Puntos"], ["bloque", "Bloque lateral"], ["ondas", "Ondas"], ["ninguno", "Sólido (sin diseño)"]
+];
+const STYLE_OPTS = [
+  ["editorial", "Editorial"], ["bold", "Banda color"], ["fullbleed", "Foto completa"],
+  ["polaroid", "Tarjeta"], ["minimal", "Minimal"], ["luxe", "Lujo oscuro"],
+  ["cita", "Cita circular"], ["kraft", "Papel kraft"]
+];
 
 // ============ CLAVES ============
 function loadKeys() {
@@ -202,37 +223,49 @@ $("saveKeys").onclick = () => {
 };
 loadKeys();
 
-// ============ MIS FOTOS ============
-$("myPhotos").onchange = e => {
-  for (const file of e.target.files) {
+function currentStyle() {
+  return document.querySelector('input[name="style"]:checked').value;
+}
+
+// ============ MIS FOTOS Y DISEÑOS ============
+function addFiles(files, target) {
+  for (const file of files) {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.src = url;
-    state.myImages.push({ url, img });
+    target.push({ url, img });
   }
-  renderMyThumbs();
+}
+$("myPhotos").onchange = e => {
+  addFiles(e.target.files, state.myImages);
+  renderThumbsInto("myThumbs", state.myImages, null);
+  renderSlideEditor();
 };
-function renderMyThumbs() {
-  const box = $("myThumbs");
+$("myDesigns").onchange = e => {
+  addFiles(e.target.files, state.myDesigns);
+  renderThumbsInto("designThumbs", state.myDesigns, null);
+  renderSlideEditor();
+};
+function renderThumbsInto(boxId, list) {
+  const box = $(boxId);
   box.innerHTML = "";
-  state.myImages.forEach(m => {
+  list.forEach(m => {
     const im = document.createElement("img");
     im.src = m.url;
     box.appendChild(im);
   });
 }
 
-// ============ PARSEO ROBUSTO DEL JSON ============
+// ============ PARSEO DEL JSON ============
 function extractJson(raw) {
-  // Quita bloques ```json ... ``` si la IA los incluyó
-  let text = raw.replace(/```json|```/g, "").trim();
+  const text = raw.replace(/```json|```/g, "").trim();
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
-  if (start === -1 || end === -1) throw new Error("La IA no devolvió JSON. Respuesta: " + raw.slice(0, 200));
+  if (start === -1 || end === -1) throw new Error("La IA no devolvió JSON. Inicio: " + raw.slice(0, 200));
   try {
     return JSON.parse(text.slice(start, end + 1));
   } catch (e) {
-    throw new Error("JSON inválido: " + e.message + ". Inicio de la respuesta: " + raw.slice(0, 200));
+    throw new Error("JSON inválido: " + e.message + ". Inicio: " + raw.slice(0, 200));
   }
 }
 
@@ -254,10 +287,10 @@ Estilo: narrativo, cálido, consultivo, sin hard-sell, emojis mínimos, en espa�
 Tema: ${idea}
 
 Genera exactamente ${count} slides. Reglas:
-- Slide 1: gancho corto (máx. 8 palabras), en mayúsculas o frase impactante.
-- Slides intermedios: frases cortas, una idea por línea, máximo 25 palabras por slide. Sigue la progresión: problema -> insight -> acción concreta.
-- Último slide: CTA con la palabra clave "${keyword}" en mayúsculas, dentro de la frase "Comenta ${keyword} si quieres que te cuente...".
-- Para cada slide incluye una búsqueda de imagen en inglés de 2-4 palabras ("image_query") que describa un fondo adecuado.
+- Slide 1: gancho corto (máx. 8 palabras).
+- Slides intermedios: frases cortas, una idea por línea, máximo 25 palabras. Progresión: problema -> insight -> acción concreta.
+- Último slide: CTA con este formato EXACTO: "Comenta ${keyword} si quieres que te cuente..." (la palabra "${keyword}" tal cual, sin cambiarla ni agregar otras palabras en mayúsculas).
+- Para el slide 1 y el último incluye "image_query": búsqueda en inglés de 2-4 palabras para un fondo.
 
 Responde SOLO con JSON válido con esta forma:
 {"slides":[{"text":"...","image_query":"..."}],"caption":"..."}
@@ -280,19 +313,24 @@ ${$("wantCaption").checked ? "El caption: 3-5 líneas, termina con el CTA, máxi
     });
     if (!res.ok) throw new Error("Error de API: " + res.status + " " + (await res.text()));
     const data = await res.json();
-    if (data.stop_reason === "max_tokens") throw new Error("La respuesta se cortó. Reduce la cantidad de slides o intenta de nuevo.");
+    if (data.stop_reason === "max_tokens") throw new Error("La respuesta se cortó. Reduce la cantidad de slides e intenta de nuevo.");
     const raw = data.content.map(c => c.text || "").join("").trim();
     const json = extractJson(raw);
 
-    const bgSource = $("bgSource").value;
-    state.slides = json.slides.map(s => ({
-      text: s.text,
-      imageQuery: s.image_query || idea,
-      bgSource: bgSource,
-      bgUrl: null,
-      bgImg: null,
-      bgCredit: ""
-    }));
+    const total = json.slides.length;
+    const edgeSource = $("bgSource").value;
+    state.slides = json.slides.map((s, i) => {
+      const isEdge = i === 0 || i === total - 1;
+      return {
+        text: s.text,
+        imageQuery: s.image_query || idea,
+        // Gancho y CTA: foto. Contenido: diseño sencillo o mi diseño.
+        bgSource: isEdge ? edgeSource : "design",
+        pattern: "marco",
+        bgUrl: null, bgImg: null, bgCredit: "",
+        designImg: null
+      };
+    });
     state.caption = json.caption || "";
     $("captionBox").textContent = state.caption || "Aún no hay caption.";
     $("copyCaption").disabled = !state.caption;
@@ -308,60 +346,113 @@ ${$("wantCaption").checked ? "El caption: 3-5 líneas, termina con el CTA, máxi
 };
 
 // ============ EDITOR DE SLIDES ============
+function slideRole(i) {
+  if (i === 0) return "gancho";
+  if (i === state.slides.length - 1) return "CTA";
+  return "contenido";
+}
+
 function renderSlideEditor() {
   const box = $("slides");
   box.innerHTML = "";
   state.slides.forEach((s, i) => {
+    const role = slideRole(i);
     const card = document.createElement("div");
     card.className = "slide-card";
+
+    let controls = "";
+    if (role === "contenido") {
+      controls = `
+        <div class="img-row">
+          <select data-i="${i}" class="patSel">
+            ${PATTERNS.map(([v, l]) => `<option value="${v}" ${s.pattern === v ? "selected" : ""}>${l}</option>`).join("")}
+          </select>
+          <select data-i="${i}" class="srcSel">
+            <option value="design" ${s.bgSource === "design" ? "selected" : ""}>Diseño sencillo</option>
+            <option value="myDesign" ${s.bgSource === "myDesign" ? "selected" : ""}>Mi diseño (imagen completa)</option>
+          </select>
+        </div>
+        <div class="thumbs" id="thumbs-${i}"></div>`;
+    } else {
+      controls = `
+        <div class="img-row">
+          <select data-i="${i}" class="srcSel">
+            <option value="mine" ${s.bgSource === "mine" ? "selected" : ""}>Mis fotos</option>
+            <option value="pexels" ${s.bgSource === "pexels" ? "selected" : ""}>Pexels</option>
+            <option value="unsplash" ${s.bgSource === "unsplash" ? "selected" : ""}>Unsplash</option>
+          </select>
+          <button class="secondary searchBtn" data-i="${i}">Buscar fondos</button>
+          <span class="hint">${s.imageQuery || ""}</span>
+        </div>
+        <div class="thumbs" id="thumbs-${i}"></div>`;
+    }
+
     card.innerHTML = `
-      <strong>Slide ${i + 1}${i === 0 ? " (gancho)" : i === state.slides.length - 1 ? " (CTA)" : ""}</strong>
-      <textarea data-i="${i}" class="txt">${s.text}</textarea>
-      <div class="img-row">
-        <select data-i="${i}" class="srcSel">
-          <option value="mine" ${s.bgSource==="mine"?"selected":""}>Mis fotos</option>
-          <option value="pexels" ${s.bgSource==="pexels"?"selected":""}>Pexels</option>
-          <option value="unsplash" ${s.bgSource==="unsplash"?"selected":""}>Unsplash</option>
+      <strong>Slide ${i + 1} (${role})</strong>
+      <div class="img-row"><span class="hint" style="margin:0">Estilo:</span>
+        <select data-i="${i}" class="styleSel">
+          ${STYLE_OPTS.map(([v, l]) => `<option value="${v}" ${(s.style || currentStyle()) === v ? "selected" : ""}>${l}</option>`).join("")}
         </select>
-        <button class="secondary searchBtn" data-i="${i}">Buscar fondos</button>
-        <span class="hint">${s.imageQuery || ""}</span>
       </div>
-      <div class="thumbs" id="thumbs-${i}"></div>
-    `;
+      <textarea data-i="${i}" class="txt">${s.text}</textarea>
+      ${controls}`;
     box.appendChild(card);
   });
 
   box.querySelectorAll(".txt").forEach(t => t.oninput = e => {
     state.slides[+e.target.dataset.i].text = e.target.value;
   });
+  box.querySelectorAll(".styleSel").forEach(sel => sel.onchange = e => {
+    state.slides[+e.target.dataset.i].style = e.target.value;
+  });
+  box.querySelectorAll(".patSel").forEach(sel => sel.onchange = e => {
+    state.slides[+e.target.dataset.i].pattern = e.target.value;
+  });
   box.querySelectorAll(".srcSel").forEach(sel => sel.onchange = e => {
-    state.slides[+e.target.dataset.i].bgSource = e.target.value;
+    const i = +e.target.dataset.i;
+    state.slides[i].bgSource = e.target.value;
+    state.slides[i].designImg = null;
+    state.slides[i].bgImg = null;
+    renderSlideEditor();
   });
   box.querySelectorAll(".searchBtn").forEach(b => b.onclick = () => searchFor(+b.dataset.i));
-  renderMineForEach();
+  renderThumbsForSlides();
 }
 
-function renderMineForEach() {
+// Muestra las miniaturas correctas para cada slide
+function renderThumbsForSlides() {
   state.slides.forEach((s, i) => {
     const box = $("thumbs-" + i);
     if (!box) return;
-    if (s.bgSource === "mine") {
-      box.innerHTML = "";
-      if (!state.myImages.length) {
-        box.innerHTML = '<span class="hint">Sube fotos en la sección 3.</span>';
-        return;
-      }
-      state.myImages.forEach(m => {
-        const im = document.createElement("img");
-        im.src = m.url;
-        im.className = s.bgUrl === m.url ? "sel" : "";
-        im.onclick = () => {
-          s.bgUrl = m.url; s.bgImg = m.img; s.bgCredit = "";
-          renderMineForEach();
-        };
-        box.appendChild(im);
-      });
+    const role = slideRole(i);
+
+    if (role === "contenido" && s.bgSource === "myDesign") {
+      fillThumbs(box, state.myDesigns, s.designImg, (m) => {
+        s.designImg = m.img;
+        renderSlideEditor();
+      }, "Sube diseños en la sección 3.");
+      return;
     }
+    if (role === "contenido") { box.innerHTML = ""; return; }
+
+    if (s.bgSource === "mine") {
+      fillThumbs(box, state.myImages, s.bgImg, (m) => {
+        s.bgUrl = m.url; s.bgImg = m.img; s.bgCredit = "";
+        renderThumbsForSlides();
+      }, "Sube fotos en la sección 3.");
+    }
+  });
+}
+
+function fillThumbs(box, list, selectedImg, onPick, emptyMsg) {
+  box.innerHTML = "";
+  if (!list.length) { box.innerHTML = `<span class="hint">${emptyMsg}</span>`; return; }
+  list.forEach(m => {
+    const im = document.createElement("img");
+    im.src = m.url;
+    if (selectedImg === m.img) im.classList.add("sel");
+    im.onclick = () => onPick(m);
+    box.appendChild(im);
   });
 }
 
@@ -369,7 +460,7 @@ function renderMineForEach() {
 async function searchFor(i) {
   const s = state.slides[i];
   const box = $("thumbs-" + i);
-  if (s.bgSource === "mine") { renderMineForEach(); return; }
+  if (s.bgSource === "mine") { renderThumbsForSlides(); return; }
   box.innerHTML = '<span class="hint">Buscando...</span>';
 
   try {
@@ -377,28 +468,17 @@ async function searchFor(i) {
     if (s.bgSource === "pexels") {
       const key = $("pexelsKey").value.trim();
       if (!key) throw new Error("Falta la API key de Pexels.");
-      const r = await fetch("https://api.pexels.com/v1/search?per_page=6&orientation=portrait&query=" + encodeURIComponent(s.imageQuery), {
-        headers: { Authorization: key }
-      });
+      const r = await fetch("https://api.pexels.com/v1/search?per_page=6&orientation=portrait&query=" + encodeURIComponent(s.imageQuery), { headers: { Authorization: key } });
       if (!r.ok) throw new Error("Pexels respondió " + r.status);
       const d = await r.json();
-      results = d.photos.map(p => ({
-        thumb: p.src.medium, full: p.src.large2x,
-        credit: `Foto: ${p.photographer} en Pexels`
-      }));
+      results = d.photos.map(p => ({ thumb: p.src.medium, full: p.src.large2x, credit: `Foto: ${p.photographer} en Pexels` }));
     } else if (s.bgSource === "unsplash") {
       const key = $("unsplashKey").value.trim();
       if (!key) throw new Error("Falta la Access Key de Unsplash.");
-      const r = await fetch("https://api.unsplash.com/search/photos?per_page=6&orientation=portrait&query=" + encodeURIComponent(s.imageQuery), {
-        headers: { Authorization: "Client-ID " + key }
-      });
+      const r = await fetch("https://api.unsplash.com/search/photos?per_page=6&orientation=portrait&query=" + encodeURIComponent(s.imageQuery), { headers: { Authorization: "Client-ID " + key } });
       if (!r.ok) throw new Error("Unsplash respondió " + r.status);
       const d = await r.json();
-      results = d.results.map(p => ({
-        thumb: p.urls.small, full: p.urls.regular,
-        credit: `Foto: ${p.user.name} en Unsplash`,
-        downloadLoc: p.links.download_location
-      }));
+      results = d.results.map(p => ({ thumb: p.urls.small, full: p.urls.regular, credit: `Foto: ${p.user.name} en Unsplash`, downloadLoc: p.links.download_location }));
     }
 
     box.innerHTML = "";
@@ -408,10 +488,7 @@ async function searchFor(i) {
       im.onclick = async () => {
         const img = await loadImage(res.full);
         s.bgUrl = res.full; s.bgImg = img; s.bgCredit = res.credit;
-        // Unsplash exige registrar la descarga
-        if (res.downloadLoc) {
-          fetch(res.downloadLoc + "?client_id=" + $("unsplashKey").value.trim()).catch(() => {});
-        }
+        if (res.downloadLoc) fetch(res.downloadLoc + "?client_id=" + $("unsplashKey").value.trim()).catch(() => {});
         [...box.querySelectorAll("img")].forEach(x => x.classList.remove("sel"));
         im.classList.add("sel");
       };
@@ -433,13 +510,12 @@ function loadImage(src) {
   });
 }
 
-// ============ RENDER EN CANVAS ============
+// ============ UTILIDADES DE DIBUJO ============
 function wrapText(ctx, text, maxWidth) {
   const lines = [];
   text.split("\n").forEach(par => {
-    const words = par.split(" ");
     let line = "";
-    words.forEach(w => {
+    par.split(" ").forEach(w => {
       const test = line ? line + " " + w : w;
       if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; }
       else line = test;
@@ -449,96 +525,205 @@ function wrapText(ctx, text, maxWidth) {
   return lines;
 }
 
-function drawCover(ctx, img, W, H) {
-  const scale = Math.max(W / img.width, H / img.height);
-  const w = img.width * scale, h = img.height * scale;
-  ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+// Ajusta el tamaño de letra para que el texto quepa en ancho y alto.
+// Deja ctx.font configurado con el tamaño final.
+function fitText(ctx, text, family, startSize, maxW, maxH) {
+  let size = startSize;
+  while (true) {
+    ctx.font = `bold ${size}px ${family}`;
+    const lines = wrapText(ctx, text, maxW);
+    const lineH = size * 1.22;
+    if (lines.length * lineH <= maxH || size <= 22) return { lines, size, lineH };
+    size -= 2;
+  }
 }
 
-function renderSlide(canvas, s, index, total, opts) {
-  const { W, H, font, bg, fg, accent, style, keyword } = opts;
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext("2d");
-  const isFirst = index === 0;
-  const isLast = index === total - 1;
-  const pad = W * 0.09;
-  const maxW = W - pad * 2;
+function drawCover(ctx, img, x, y, w, h) {
+  const scale = Math.max(w / img.width, h / img.height);
+  const iw = img.width * scale, ih = img.height * scale;
+  ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+}
 
-  // Fondo
-  if (isFirst && s.bgImg) {
-    drawCover(ctx, s.bgImg, W, H);
-    ctx.fillStyle = "rgba(0,0,0,0.38)";
-    ctx.fillRect(0, 0, W, H);
-  } else if (isLast) {
-    ctx.fillStyle = "#1a2a24";
-    ctx.fillRect(0, 0, W, H);
-    if (s.bgImg) {
-      ctx.globalAlpha = 0.25;
-      drawCover(ctx, s.bgImg, W, H);
-      ctx.globalAlpha = 1;
-    }
-  } else {
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-    if (s.bgImg) {
-      // Foto pequeña en la parte superior como ancla visual
-      const iw = W * 0.92, ih = H * 0.42;
-      ctx.save();
-      ctx.beginPath(); ctx.roundRect(W * 0.04, H * 0.05, iw, ih, 18); ctx.clip();
-      drawCover(ctx, s.bgImg, iw, ih);
-      ctx.restore();
-    }
-  }
+function hexToRgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
 
-  const textColor = (isFirst || isLast) ? "#ffffff" : fg;
-  const fontSize = Math.round(W * (isFirst ? 0.085 : isLast ? 0.072 : 0.058));
-  ctx.font = `bold ${fontSize}px ${font}`;
-  ctx.fillStyle = textColor;
+// Dibuja las líneas de texto. align: "left" | "center"
+function drawLines(ctx, lines, lineH, align, pad, W, y, color, keyword, highlightKeyword) {
+  ctx.fillStyle = color;
   ctx.textBaseline = "top";
-
-  let lines = wrapText(ctx, s.text, maxW);
-  const lineH = fontSize * 1.25;
-  const blockH = lines.length * lineH;
-  let y = (isFirst || isLast) ? (H - blockH) / 2 : H * 0.55;
-  if (!isFirst && !isLast) y = H * 0.55;
-
-  // Banda de acento en el gancho (estilo "bold")
-  if (isFirst && style === "bold") {
-    const bandH = fontSize * 1.6;
-    ctx.fillStyle = accent;
-    ctx.fillRect(0, y + blockH / 2 - bandH * 0.1, W, bandH);
-    ctx.fillStyle = "#ffffff";
-  }
-
+  const size = parseFloat(ctx.font.match(/(\d+(\.\d+)?)px/)[1]);
   lines.forEach((ln, idx) => {
     const tw = ctx.measureText(ln).width;
-    const x = (isFirst || isLast) ? (W - tw) / 2 : pad;
-    // Palabra clave con marco dorado en el CTA
-    if (isLast && keyword && ln.toUpperCase().includes(keyword.toUpperCase())) {
-      ctx.fillStyle = "#d4a84b";
-      ctx.fillText(ln, x, y + idx * lineH);
-      ctx.fillStyle = textColor;
+    const x = align === "center" ? (W - tw) / 2 : pad;
+    const py = y + idx * lineH;
+    if (highlightKeyword && keyword && ln.toUpperCase().includes(keyword.toUpperCase())) {
+      ctx.save();
+      ctx.strokeStyle = GOLD; ctx.lineWidth = Math.max(3, size * 0.06);
+      ctx.strokeRect(x - size * 0.4, py - size * 0.15, tw + size * 0.8, size * 1.2);
+      ctx.fillStyle = GOLD;
+      ctx.fillText(ln, x, py);
+      ctx.restore();
     } else {
-      ctx.fillText(ln, x, y + idx * lineH);
+      ctx.fillText(ln, x, py);
     }
   });
+}
 
-  // Flecha / pista de deslizar
-  if (!isLast) {
-    ctx.font = `${Math.round(W * 0.035)}px ${font}`;
-    ctx.fillStyle = isFirst ? "#ffffff" : fg;
+// ============ DISEÑOS SENCILLOS (generados en código) ============
+function drawPattern(ctx, name, W, H, color) {
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color;
+  switch (name) {
+    case "marco": {
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = W * 0.006;
+      ctx.strokeRect(W * 0.05, W * 0.05, W * 0.9, H - W * 0.1);
+      break;
+    }
+    case "lineas": {
+      ctx.globalAlpha = 0.18; ctx.lineWidth = 3;
+      for (let y = H * 0.08; y < H; y += H * 0.07) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+      break;
+    }
+    case "circulos": {
+      ctx.globalAlpha = 0.14;
+      ctx.beginPath(); ctx.arc(W * 0.95, H * 0.05, W * 0.38, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(W * 0.05, H * 0.95, W * 0.3, 0, Math.PI * 2); ctx.fill();
+      break;
+    }
+    case "puntos": {
+      ctx.globalAlpha = 0.25;
+      const step = W * 0.05;
+      for (let x = step; x < W; x += step) for (let y = step; y < H; y += step) {
+        ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      break;
+    }
+    case "bloque": {
+      ctx.globalAlpha = 0.9;
+      ctx.fillRect(0, 0, W * 0.04, H);
+      ctx.globalAlpha = 0.15;
+      ctx.fillRect(W * 0.8, 0, W * 0.2, H * 0.12);
+      break;
+    }
+    case "ondas": {
+      ctx.globalAlpha = 0.3; ctx.lineWidth = 6;
+      [H * 0.12, H * 0.88].forEach(base => {
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 8) {
+          const y = base + Math.sin((x / W) * Math.PI * 4) * H * 0.02;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      });
+      break;
+    }
+    default: break; // "ninguno"
+  }
+  ctx.restore();
+}
+
+// ============ RENDER DE CADA SLIDE ============
+function renderSlide(canvas, s, index, total, base) {
+  // Cada slide usa su propio estilo; si no tiene, usa el general
+  const o = { ...base, style: s.style || base.style };
+  const { W, H, font, bg, fg, accent, style, keyword, upper } = o;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  const first = index === 0, last = index === total - 1;
+  const pad = W * 0.09, maxW = W - pad * 2;
+
+  if (!first && !last) {
+    renderContentSlide(ctx, s, W, H, o, pad, maxW);
+  } else {
+    renderEdgeSlide(ctx, s, W, H, o, first, pad, maxW, upper);
+  }
+
+  // Pista "Desliza" y crédito de foto
+  if (!last) {
+    ctx.save();
+    ctx.font = `${Math.round(W * 0.034)}px ${font}`;
+    ctx.fillStyle = (first && s.bgImg) ? "#ffffff" : (style === "luxe" ? CREAM : fg);
     ctx.textAlign = "right";
-    ctx.fillText("Desliza →", W - pad, H - pad);
-    ctx.textAlign = "left";
+    ctx.fillText("Desliza →", W - pad * 0.8, H - pad * 0.9);
+    ctx.restore();
+  }
+  if (s.bgCredit) {
+    ctx.save();
+    ctx.font = `${Math.round(W * 0.022)}px ${font}`;
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 6;
+    ctx.fillText(s.bgCredit, pad * 0.8, H - pad * 0.6);
+    ctx.restore();
+  }
+}
+
+// Slides de contenido: diseño sencillo o imagen completa del usuario
+function renderContentSlide(ctx, s, W, H, o, pad, maxW) {
+  const { font, bg, fg, accent, style, keyword } = o;
+  const dark = style === "luxe";
+  const kraft = style === "kraft";
+  const base = dark ? "#14241e" : kraft ? KRAFT : bg;
+  const txt = dark ? CREAM : kraft ? "#2b2118" : fg;
+
+  const useDesign = s.bgSource === "myDesign" && s.designImg;
+  if (useDesign) {
+    drawCover(ctx, s.designImg, 0, 0, W, H);
+  } else {
+    ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
+    drawPattern(ctx, s.pattern || "marco", W, H, accent);
   }
 
-  // Crédito de foto (obligatorio en Pexels/Unsplash)
-  if (s.bgCredit) {
-    ctx.font = `${Math.round(W * 0.022)}px ${font}`;
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    ctx.textAlign = "left";
-    ctx.fillText(s.bgCredit, pad, H - pad * 0.6);
+  const text = s.text;
+  const align = (style === "editorial" || kraft || style === "bold") ? "left" : "center";
+  const f = fitText(ctx, text, font, W * 0.064, maxW - (useDesign ? W * 0.08 : 0), H * 0.62);
+  const blockH = f.lines.length * f.lineH;
+  const y = (H - blockH) / 2;
+
+  // Con imagen completa, panel de color detrás del texto para que se lea
+  if (useDesign) {
+    const px = pad * 0.5, pw = W - pad;
+    ctx.save();
+    ctx.fillStyle = hexToRgba(base, 0.88);
+    ctx.beginPath(); ctx.roundRect(px, y - pad * 0.4, pw, blockH + pad * 0.8, 24); ctx.fill();
+    ctx.restore();
+    ctx.font = `bold ${f.size}px ${font}`;
   }
+
+  drawLines(ctx, f.lines, f.lineH, align, pad, W, y, txt, keyword, false);
+}
+
+// Gancho y CTA: foto de fondo
+function renderEdgeSlide(ctx, s, W, H, o, first, pad, maxW, upper) {
+  const { font, bg, fg, accent, style, keyword } = o;
+  const text = upper ? s.text.toUpperCase() : s.text;
+
+  ctx.fillStyle = first ? bg : (style === "luxe" ? "#14241e" : "#1a2a24");
+  ctx.fillRect(0, 0, W, H);
+
+  if (s.bgImg) {
+    drawCover(ctx, s.bgImg, 0, 0, W, H);
+    ctx.fillStyle = first ? "rgba(0,0,0,0.42)" : "rgba(10,25,20,0.72)";
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  const txt = s.bgImg || !first ? CREAM : fg;
+  const startSize = W * (first ? 0.095 : 0.078);
+  const f = fitText(ctx, text, font, startSize, maxW, H * 0.6);
+  const blockH = f.lines.length * f.lineH;
+  const y = (H - blockH) / 2;
+
+  // Banda de acento detrás del gancho en estilo "Banda color"
+  if (first && style === "bold") {
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, y - f.size * 0.2, W, blockH + f.size * 0.4);
+  }
+
+  drawLines(ctx, f.lines, f.lineH, "center", pad, W, y, first && style === "bold" ? "#ffffff" : txt, keyword, !first);
 }
 
 function currentOpts() {
@@ -549,16 +734,18 @@ function currentOpts() {
     bg: $("bgColor").value,
     fg: $("textColor").value,
     accent: $("accent").value,
-    style: $("style").value,
-    keyword: $("keyword").value.trim()
+    style: currentStyle(),
+    keyword: $("keyword").value.trim(),
+    upper: $("upper").checked
   };
 }
 
 // ============ VISTA PREVIA ============
 $("renderBtn").onclick = renderPreview;
-function renderPreview() {
+async function renderPreview() {
   if (!state.slides.length) return;
   const opts = currentOpts();
+  try { await document.fonts.load(`bold 60px ${opts.font}`); } catch (e) {}
   const box = $("preview");
   box.innerHTML = "";
   state.slides.forEach((s, i) => {
