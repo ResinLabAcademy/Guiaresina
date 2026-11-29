@@ -6,7 +6,7 @@
 <title>Generador de Carruseles</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@700&family=Dancing+Script:wght@700&family=Montserrat:wght@700;900&family=Pacifico&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,700;1,400;1,700&family=Dancing+Script:wght@700&family=Fredoka:wght@700&family=Lilita+One&family=Montserrat:wght@400;700;900&family=Pacifico&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root { --bg:#f6f3ee; --card:#fff; --ink:#1d1b19; --muted:#6b6560; --line:#e2dcd3; --accent:#b8862b; }
@@ -102,7 +102,7 @@
         <label><input type="radio" name="style" value="kraft"><span>Papel kraft</span></label>
       </div>
 
-      <label>Tipografía</label>
+      <label>Tipografía de los slides de contenido</label>
       <select id="font">
         <option value="mix">Mix (sans + script + serif por línea)</option>
         <option value="'Playfair Display', Georgia, serif">Playfair Display (elegante)</option>
@@ -116,7 +116,7 @@
         <option value="'Dancing Script', cursive">Dancing Script (manuscrita)</option>
         <option value="'Pacifico', cursive">Pacifico (juguetona)</option>
       </select>
-      <div class="hint">"Mix" alterna sans gruesa, script y serif línea por línea, como en tus carruseles de referencia.</div>
+      <div class="hint">El preset de gancho y CTA se elige en la vista previa (sección 5).</div>
 
       <div class="row">
         <div>
@@ -136,6 +136,10 @@
 
       <label>Palabra clave del CTA</label>
       <input type="text" id="keyword" placeholder="Ej: BISUTERÍA">
+
+      <label>Texto del CTA (último slide, tal cual lo escribes)</label>
+      <textarea id="ctaText" placeholder="Ej: Comenta BISUTERÍA si quieres que te cuente cómo elijo mi pieza."></textarea>
+      <div class="hint">La app usa este texto exacto y no lo modifica. La IA solo escribe el gancho y los slides de contenido.</div>
 
       <label>Fondo del gancho y del CTA</label>
       <select id="bgSource">
@@ -179,7 +183,16 @@
 
     <section style="margin-top:16px">
       <h2>5. Vista previa y descarga</h2>
-      <div class="preview" id="preview"></div>
+      <label>Preset de texto para gancho y CTA</label>
+      <select id="edgePreset">
+        <option value="none">Sin preset (usa la tipografía general)</option>
+        <option value="cartoon">1. Cartoon burbuja (blanco con contorno naranja + script)</option>
+        <option value="editorial">2. Editorial (sans fina + bloque magenta + itálica)</option>
+        <option value="rounded">3. Redondeado con banda (crema + banda café)</option>
+        <option value="labels">4. Etiquetas de bloque (cajas crema y magenta)</option>
+      </select>
+      <div class="hint">Solo aplica al gancho y al CTA. Los slides de contenido usan la tipografía general.</div>
+      <div class="preview" id="preview" style="margin-top:12px"></div>
       <div class="row" style="margin-top:12px">
         <button id="dlZip" disabled>Descargar todo (ZIP)</button>
         <button class="secondary" id="dlPng" disabled>Descargar PNG por slide</button>
@@ -210,12 +223,44 @@ const STYLE_OPTS = [
   ["polaroid", "Tarjeta"], ["minimal", "Minimal"], ["luxe", "Lujo oscuro"],
   ["cita", "Cita circular"], ["kraft", "Papel kraft"]
 ];
-// Familias del modo Mix: sans gruesa, script (más grande) y titular condensado
+// Familias del modo Mix para slides de contenido
 const MIX = [
   { family: "'Montserrat', Arial, sans-serif", scale: 1.0, weight: "900" },
   { family: "'Dancing Script', cursive", scale: 1.35, weight: "700" },
   { family: "'Bebas Neue', Impact, sans-serif", scale: 1.15, weight: "400" }
 ];
+
+// Presets de gancho y CTA, copiados de las referencias.
+// Cada línea del texto toma la siguiente especificación (y se repite si hay más líneas).
+const PRESETS = {
+  cartoon: {
+    lines: [
+      { f: "'Lilita One', Impact, sans-serif", sc: 1.0, fill: "#ffffff", stroke: "#e8702a", sw: 0.14, shadow: "#7a3510" },
+      { f: "'Lilita One', Impact, sans-serif", sc: 1.05, fill: "#ec2f7e", stroke: "#f7b33b", sw: 0.12, shadow: "#7a3510" },
+      { f: "'Pacifico', cursive", sc: 0.62, fill: "#ffffff", band: "#b5173f" }
+    ]
+  },
+  editorial: {
+    lines: [
+      { f: "'Montserrat', Arial, sans-serif", w: 400, sc: 0.5, fill: "#3a3a3a" },
+      { f: "'Bebas Neue', Impact, sans-serif", w: 400, sc: 1.45, fill: "#c2185b", glow: "#ffffff", caps: true },
+      { f: "'Cormorant Garamond', Georgia, serif", style: "italic", w: 400, sc: 1.0, fill: "#2b2b2b", glow: "#ffffff" }
+    ]
+  },
+  rounded: {
+    lines: [
+      { f: "'Fredoka', Arial, sans-serif", w: 700, sc: 1.0, fill: "#fde9cf", stroke: "#5b2c19", sw: 0.12, shadow: "#5b2c19" },
+      { f: "'Fredoka', Arial, sans-serif", w: 700, sc: 1.0, fill: "#fde9cf", stroke: "#5b2c19", sw: 0.12, shadow: "#5b2c19" },
+      { f: "'Fredoka', Arial, sans-serif", w: 700, sc: 0.8, fill: "#ffffff", band: "#b5673f", caps: true }
+    ]
+  },
+  labels: {
+    lines: [
+      { f: "'Playfair Display', Georgia, serif", w: 700, sc: 0.85, fill: "#3d0f3f", box: "#fbf1dc", caps: true },
+      { f: "'Montserrat', Arial, sans-serif", w: 900, sc: 0.85, fill: "#ffffff", box: "#c2187a", caps: true }
+    ]
+  }
+};
 
 // ============ CLAVES ============
 function loadKeys() {
@@ -283,9 +328,11 @@ $("genText").onclick = async () => {
   const idea = $("idea").value.trim();
   const count = Math.min(10, Math.max(3, parseInt($("count").value) || 5));
   const keyword = $("keyword").value.trim();
+  const ctaText = $("ctaText").value.trim();
   if (!key) return alert("Pega tu API key de Claude en la sección 1.");
   if (!idea) return alert("Escribe la idea del carrusel.");
   if (!keyword) return alert("Define la palabra clave del CTA.");
+  if (!ctaText) return alert("Escribe el texto del CTA tal como quieres que aparezca.");
 
   $("genText").disabled = true;
   $("genStatus").textContent = "Generando textos...";
@@ -294,15 +341,14 @@ $("genText").onclick = async () => {
 Estilo: narrativo, cálido, consultivo, sin hard-sell, emojis mínimos, en español neutro (tuteo).
 Tema: ${idea}
 
-Genera exactamente ${count} slides. Reglas:
+Genera exactamente ${count - 1} slides. NO incluyas slide de CTA: la app lo agrega con un texto que el usuario escribió. Reglas:
 - Slide 1: gancho corto (máx. 8 palabras).
 - Slides intermedios: frases cortas, una idea por línea, máximo 25 palabras. Progresión: problema -> insight -> acción concreta.
-- Último slide: CTA con este formato EXACTO: "Comenta ${keyword} si quieres que te cuente..." (la palabra "${keyword}" tal cual, sin cambiarla ni agregar otras palabras en mayúsculas).
-- Para el slide 1 y el último incluye "image_query": búsqueda en inglés de 2-4 palabras para un fondo.
+- Para el slide 1 incluye "image_query": búsqueda en inglés de 2-4 palabras para un fondo.
 
 Responde SOLO con JSON válido con esta forma:
 {"slides":[{"text":"...","image_query":"..."}],"caption":"..."}
-${$("wantCaption").checked ? "El caption: 3-5 líneas, termina con el CTA, máximo 4 hashtags." : "Deja caption como cadena vacía."}`;
+${$("wantCaption").checked ? `El caption: 3-5 líneas, máximo 4 hashtags, y termina con esta frase exacta, sin cambiarla: "${ctaText}"` : "Deja caption como cadena vacía."}`;
 
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -325,16 +371,18 @@ ${$("wantCaption").checked ? "El caption: 3-5 líneas, termina con el CTA, máxi
     const raw = data.content.map(c => c.text || "").join("").trim();
     const json = extractJson(raw);
 
-    const total = json.slides.length;
+    // El CTA es el texto exacto que escribió el usuario, no lo genera la IA
+    const all = [...json.slides, { text: ctaText, image_query: "minimal elegant background" }];
+    const total = all.length;
     const edgeSource = $("bgSource").value;
-    state.slides = json.slides.map((s, i) => {
+    state.slides = all.map((s, i) => {
       const isEdge = i === 0 || i === total - 1;
       return {
         text: s.text,
         imageQuery: s.image_query || idea,
         bgSource: isEdge ? edgeSource : "design",
         pattern: "marco",
-        style: null,            // null = usa el estilo general
+        style: null,
         bgUrl: null, bgImg: null, bgCredit: "",
         designImg: null
       };
@@ -534,8 +582,7 @@ function wrapText(ctx, text, maxWidth) {
   return lines;
 }
 
-// Reparte el texto en líneas con su fuente, tamaño y color.
-// Con "mix", cada línea alterna sans / script / titular.
+// Texto para slides de contenido: Mix o una sola familia
 function layoutText(ctx, text, o, maxW, maxH, startSize) {
   let size = startSize;
   while (true) {
@@ -566,7 +613,6 @@ function layoutText(ctx, text, o, maxW, maxH, startSize) {
   }
 }
 
-// Dibuja las líneas ya calculadas
 function drawItems(ctx, items, align, ax, aw, y, o) {
   ctx.save();
   ctx.textBaseline = "top";
@@ -577,20 +623,92 @@ function drawItems(ctx, items, align, ax, aw, y, o) {
     ctx.fillStyle = it.color;
     const tw = ctx.measureText(it.text).width;
     const x = align === "center" ? ax + (aw - tw) / 2 : ax;
-    if (o.highlightKeyword && o.keyword && it.text.toUpperCase().includes(o.keyword.toUpperCase())) {
-      ctx.save();
-      ctx.shadowColor = "transparent";
-      ctx.strokeStyle = GOLD; ctx.lineWidth = Math.max(3, it.size * 0.06);
-      ctx.strokeRect(x - it.size * 0.4, cy - it.size * 0.1, tw + it.size * 0.8, it.size * 1.2);
-      ctx.fillStyle = GOLD;
-      ctx.fillText(it.text, x, cy);
-      ctx.restore();
-    } else {
-      ctx.fillText(it.text, x, cy);
-    }
+    ctx.fillText(it.text, x, cy);
     cy += it.lh;
   });
   ctx.restore();
+}
+
+// ---- Presets de gancho y CTA ----
+function specFont(sp, sz) {
+  return `${sp.style || "normal"} ${sp.w || 700} ${sz}px ${sp.f}`;
+}
+function specText(sp, text, upper) {
+  return (sp.caps || upper) ? text.toUpperCase() : text;
+}
+
+// Reparte el texto en líneas; cada línea usa su spec del preset y se ajusta el tamaño
+function presetLayout(ctx, text, presetKey, maxW, maxH, startSize, upper) {
+  const P = PRESETS[presetKey];
+  const n = P.lines.length;
+  let size = startSize;
+  while (true) {
+    const items = [];
+    let li = 0;
+    const pushLine = (str, sp) => { items.push({ text: specText(sp, str, upper), spec: sp }); };
+    text.split("\n").forEach(par => {
+      let line = "";
+      par.split(" ").filter(Boolean).forEach(w => {
+        const sp = P.lines[li % n];
+        const test = line ? line + " " + w : w;
+        ctx.font = specFont(sp, size * sp.sc);
+        const tw = ctx.measureText(specText(sp, test, upper)).width;
+        if (tw > maxW && line) { pushLine(line, sp); li++; line = w; }
+        else line = test;
+      });
+      if (line) { pushLine(line, P.lines[li % n]); li++; }
+    });
+    const lineH = it => size * it.spec.sc * 1.22;
+    const height = items.reduce((a, it) => a + lineH(it), 0);
+    if (height <= maxH || size <= 30) return { items, height, size, lineH };
+    size -= 4;
+  }
+}
+
+function drawPresetItems(ctx, L, W, y0) {
+  let y = y0;
+  L.items.forEach(it => {
+    const sp = it.spec;
+    const sz = L.size * sp.sc;
+    ctx.font = specFont(sp, sz);
+    const tw = ctx.measureText(it.text).width;
+    const x = (W - tw) / 2;
+    const lh = L.lineH(it);
+
+    // Caja o banda detrás de la línea
+    if (sp.box || sp.band) {
+      ctx.save();
+      ctx.fillStyle = sp.box || sp.band;
+      const px = sz * 0.28, py = sz * 0.1;
+      ctx.beginPath();
+      ctx.roundRect(x - px, y - py + sz * 0.05, tw + px * 2, sz * 1.1 + py, sz * 0.12);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.textBaseline = "top";
+    // Sombra sólida desplazada (estilo cartoon)
+    if (sp.shadow) {
+      ctx.fillStyle = sp.shadow;
+      ctx.fillText(it.text, x + sz * 0.06, y + sz * 0.08);
+    }
+    // Halo blanco (estilo editorial)
+    if (sp.glow) { ctx.shadowColor = sp.glow; ctx.shadowBlur = sz * 0.3; }
+    // Contorno (estilo cartoon y redondeado)
+    if (sp.stroke) {
+      ctx.lineJoin = "round";
+      ctx.lineWidth = sz * sp.sw;
+      ctx.strokeStyle = sp.stroke;
+      ctx.strokeText(it.text, x, y);
+    }
+    ctx.shadowColor = "transparent";
+    ctx.fillStyle = sp.fill;
+    ctx.fillText(it.text, x, y);
+    ctx.restore();
+
+    y += lh;
+  });
 }
 
 function drawCover(ctx, img, x, y, w, h) {
@@ -663,9 +781,11 @@ function renderSlide(canvas, s, index, total, base) {
   const dark = style === "luxe", kraft = style === "kraft";
   const hasPhoto = !content && !!s.bgImg;
   const useDesign = content && s.bgSource === "myDesign" && !!s.designImg;
+  // El preset solo aplica al gancho y al CTA
+  const preset = !content && PRESETS[o.edgePreset] ? o.edgePreset : null;
 
   // ---- 1. Fondo ----
-  let baseColor = dark ? "#14241e" : kraft ? KRAFT : (content ? bg : (first ? bg : "#1a2a24"));
+  const baseColor = dark ? "#14241e" : kraft ? KRAFT : (content ? bg : (first ? bg : "#1a2a24"));
   ctx.fillStyle = baseColor; ctx.fillRect(0, 0, W, H);
 
   if (useDesign) {
@@ -678,7 +798,6 @@ function renderSlide(canvas, s, index, total, base) {
     ctx.fillRect(0, 0, W, H);
   }
 
-  // Color de texto según el fondo
   const onPhoto = (hasPhoto && style !== "minimal" && style !== "polaroid" && style !== "cita") || useDesign;
   let txt = dark ? CREAM : kraft ? "#2b2118" : (onPhoto ? "#ffffff" : fg);
   if (useDesign) txt = dark ? CREAM : fg;
@@ -692,10 +811,7 @@ function renderSlide(canvas, s, index, total, base) {
 
   if (content) {
     align = (style === "editorial" || kraft || style === "bold") ? "left" : "center";
-    if (useDesign) {
-      // Panel del color de fondo para leer el texto sobre la imagen
-      area = { x: pad, w: maxW - W * 0.04, y0: H * 0.2, h: H * 0.6 };
-    }
+    if (useDesign) area = { x: pad, w: maxW - W * 0.04, y0: H * 0.2, h: H * 0.6 };
   } else if (style === "polaroid") {
     const cw = W * 0.84, ch = H * 0.74, cx = (W - cw) / 2, cy = H * 0.13;
     ctx.save();
@@ -731,30 +847,31 @@ function renderSlide(canvas, s, index, total, base) {
   if (style === "bold" && (first || last)) band = true;
 
   // ---- 3. Texto ----
-  const layout = layoutText(ctx, text, {
-    font, accent,
-    textColor: textColorOverride || txt
-  }, area.w, area.h, startSize);
-  const y = area.y0 + (area.h - layout.height) / 2;
+  let y;
+  if (preset) {
+    // Preset de gancho o CTA: texto con su tipografía fija
+    const L = presetLayout(ctx, text, preset, area.w, H * 0.62, W * 0.1, upper);
+    y = (H - L.height) / 2;
+    if (band) { ctx.fillStyle = accent; ctx.fillRect(0, y - W * 0.02, W, L.height + W * 0.04); }
+    drawPresetItems(ctx, L, W, y);
+  } else {
+    const layout = layoutText(ctx, text, {
+      font, accent,
+      textColor: textColorOverride || txt
+    }, area.w, area.h, startSize);
+    y = area.y0 + (area.h - layout.height) / 2;
 
-  if (band) {
-    ctx.fillStyle = accent;
-    ctx.fillRect(0, y - W * 0.02, W, layout.height + W * 0.04);
-    if (!textColorOverride) {
-      layout.items.forEach(it => it.color = "#ffffff");
+    if (band) {
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, y - W * 0.02, W, layout.height + W * 0.04);
+      if (!textColorOverride) layout.items.forEach(it => it.color = "#ffffff");
     }
+    if (useDesign) {
+      ctx.fillStyle = hexToRgba(bg, 0.88);
+      ctx.beginPath(); ctx.roundRect(pad * 0.5, y - pad * 0.4, W - pad, layout.height + pad * 0.8, 24); ctx.fill();
+    }
+    drawItems(ctx, layout.items, align, area.x, area.w, y, { shadow: font === "mix" && onPhoto });
   }
-
-  if (useDesign) {
-    ctx.fillStyle = hexToRgba(bg, 0.88);
-    ctx.beginPath(); ctx.roundRect(pad * 0.5, y - pad * 0.4, W - pad, layout.height + pad * 0.8, 24); ctx.fill();
-  }
-
-  drawItems(ctx, layout.items, align, area.x, area.w, y, {
-    keyword,
-    highlightKeyword: last,
-    shadow: font === "mix" && onPhoto
-  });
 
   // Marco dorado del Lujo oscuro en el CTA
   if (dark && last) {
@@ -765,9 +882,10 @@ function renderSlide(canvas, s, index, total, base) {
   }
 
   // ---- 4. Pista "Desliza" y crédito ----
+  const footFont = font === "mix" ? MIX[0].family : font;
   if (!last) {
     ctx.save();
-    ctx.font = `${Math.round(W * 0.034)}px ${font === "mix" ? MIX[0].family : font}`;
+    ctx.font = `${Math.round(W * 0.034)}px ${footFont}`;
     ctx.fillStyle = onPhoto ? "#ffffff" : (dark ? CREAM : fg);
     ctx.textAlign = "right";
     ctx.fillText("Desliza →", W - pad * 0.8, H - pad * 0.9);
@@ -775,7 +893,7 @@ function renderSlide(canvas, s, index, total, base) {
   }
   if (s.bgCredit) {
     ctx.save();
-    ctx.font = `${Math.round(W * 0.022)}px ${font === "mix" ? MIX[0].family : font}`;
+    ctx.font = `${Math.round(W * 0.022)}px ${footFont}`;
     ctx.fillStyle = "rgba(255,255,255,0.9)";
     ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 6;
     ctx.fillText(s.bgCredit, pad * 0.8, H - pad * 0.6);
@@ -793,7 +911,8 @@ function currentOpts() {
     accent: $("accent").value,
     style: currentStyle(),
     keyword: $("keyword").value.trim(),
-    upper: $("upper").checked
+    upper: $("upper").checked,
+    edgePreset: $("edgePreset").value
   };
 }
 
@@ -807,7 +926,13 @@ async function renderPreview() {
       document.fonts.load(`bold 60px ${opts.font === "mix" ? MIX[0].family : opts.font}`),
       document.fonts.load(`700 60px 'Dancing Script'`),
       document.fonts.load(`400 60px 'Bebas Neue'`),
-      document.fonts.load(`900 60px 'Montserrat'`)
+      document.fonts.load(`900 60px 'Montserrat'`),
+      document.fonts.load(`400 60px 'Montserrat'`),
+      document.fonts.load(`700 60px 'Lilita One'`),
+      document.fonts.load(`700 60px 'Fredoka'`),
+      document.fonts.load(`italic 400 60px 'Cormorant Garamond'`),
+      document.fonts.load(`700 60px 'Playfair Display'`),
+      document.fonts.load(`700 60px 'Pacifico'`)
     ]);
   } catch (e) {}
   const box = $("preview");
