@@ -6,7 +6,7 @@
 <title>Generador de Carruseles</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@700&family=Dancing+Script:wght@700&family=Montserrat:wght@700&family=Pacifico&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@700&family=Dancing+Script:wght@700&family=Montserrat:wght@700;900&family=Pacifico&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root { --bg:#f6f3ee; --card:#fff; --ink:#1d1b19; --muted:#6b6560; --line:#e2dcd3; --accent:#b8862b; }
@@ -104,6 +104,7 @@
 
       <label>Tipografía</label>
       <select id="font">
+        <option value="mix">Mix (sans + script + serif por línea)</option>
         <option value="'Playfair Display', Georgia, serif">Playfair Display (elegante)</option>
         <option value="'Cormorant Garamond', Georgia, serif">Cormorant Garamond (editorial fina)</option>
         <option value="Georgia, serif">Georgia (clásica)</option>
@@ -115,6 +116,7 @@
         <option value="'Dancing Script', cursive">Dancing Script (manuscrita)</option>
         <option value="'Pacifico', cursive">Pacifico (juguetona)</option>
       </select>
+      <div class="hint">"Mix" alterna sans gruesa, script y serif línea por línea, como en tus carruseles de referencia.</div>
 
       <div class="row">
         <div>
@@ -130,7 +132,7 @@
           <input type="color" id="accent" value="#d6336c">
         </div>
       </div>
-      <div class="hint">El acento se usa en la banda, los diseños sencillos y el marco del CTA.</div>
+      <div class="hint">El acento se usa en la banda, la línea script del Mix, los diseños sencillos y el marco del CTA.</div>
 
       <label>Palabra clave del CTA</label>
       <input type="text" id="keyword" placeholder="Ej: BISUTERÍA">
@@ -168,7 +170,7 @@
 
     <section style="margin-top:16px">
       <h2>4. Slides</h2>
-      <div class="hint" style="margin-bottom:8px">Gancho y CTA: foto de fondo. Slides de contenido: diseño sencillo generado o tu propio diseño.</div>
+      <div class="hint" style="margin-bottom:8px">Cada slide tiene su propio estilo. Gancho y CTA usan foto de fondo; los de contenido usan diseño sencillo o tu imagen completa.</div>
       <div id="slides"><div class="hint">Genera los textos para ver los slides aquí.</div></div>
       <div class="row" style="margin-top:8px">
         <button class="secondary" id="renderBtn" disabled>Actualizar vista previa</button>
@@ -194,7 +196,7 @@
 </main>
 
 <script>
-// ============ ESTADO ============
+// ============ ESTADO Y CONSTANTES ============
 const state = { slides: [], caption: "", myImages: [], myDesigns: [] };
 const $ = id => document.getElementById(id);
 const FORMATS = { ig:[1080,1350], fb:[1080,1350], tt:[1080,1920] };
@@ -207,6 +209,12 @@ const STYLE_OPTS = [
   ["editorial", "Editorial"], ["bold", "Banda color"], ["fullbleed", "Foto completa"],
   ["polaroid", "Tarjeta"], ["minimal", "Minimal"], ["luxe", "Lujo oscuro"],
   ["cita", "Cita circular"], ["kraft", "Papel kraft"]
+];
+// Familias del modo Mix: sans gruesa, script (más grande) y titular condensado
+const MIX = [
+  { family: "'Montserrat', Arial, sans-serif", scale: 1.0, weight: "900" },
+  { family: "'Dancing Script', cursive", scale: 1.35, weight: "700" },
+  { family: "'Bebas Neue', Impact, sans-serif", scale: 1.15, weight: "400" }
 ];
 
 // ============ CLAVES ============
@@ -238,13 +246,13 @@ function addFiles(files, target) {
 }
 $("myPhotos").onchange = e => {
   addFiles(e.target.files, state.myImages);
-  renderThumbsInto("myThumbs", state.myImages, null);
-  renderSlideEditor();
+  renderThumbsInto("myThumbs", state.myImages);
+  if (state.slides.length) renderSlideEditor();
 };
 $("myDesigns").onchange = e => {
   addFiles(e.target.files, state.myDesigns);
-  renderThumbsInto("designThumbs", state.myDesigns, null);
-  renderSlideEditor();
+  renderThumbsInto("designThumbs", state.myDesigns);
+  if (state.slides.length) renderSlideEditor();
 };
 function renderThumbsInto(boxId, list) {
   const box = $(boxId);
@@ -324,9 +332,9 @@ ${$("wantCaption").checked ? "El caption: 3-5 líneas, termina con el CTA, máxi
       return {
         text: s.text,
         imageQuery: s.image_query || idea,
-        // Gancho y CTA: foto. Contenido: diseño sencillo o mi diseño.
         bgSource: isEdge ? edgeSource : "design",
         pattern: "marco",
+        style: null,            // null = usa el estilo general
         bgUrl: null, bgImg: null, bgCredit: "",
         designImg: null
       };
@@ -355,8 +363,10 @@ function slideRole(i) {
 function renderSlideEditor() {
   const box = $("slides");
   box.innerHTML = "";
+  const general = currentStyle();
   state.slides.forEach((s, i) => {
     const role = slideRole(i);
+    const eff = s.style || general;
     const card = document.createElement("div");
     card.className = "slide-card";
 
@@ -391,7 +401,7 @@ function renderSlideEditor() {
       <strong>Slide ${i + 1} (${role})</strong>
       <div class="img-row"><span class="hint" style="margin:0">Estilo:</span>
         <select data-i="${i}" class="styleSel">
-          ${STYLE_OPTS.map(([v, l]) => `<option value="${v}" ${(s.style || currentStyle()) === v ? "selected" : ""}>${l}</option>`).join("")}
+          ${STYLE_OPTS.map(([v, l]) => `<option value="${v}" ${eff === v ? "selected" : ""}>${l}</option>`).join("")}
         </select>
       </div>
       <textarea data-i="${i}" class="txt">${s.text}</textarea>
@@ -419,7 +429,6 @@ function renderSlideEditor() {
   renderThumbsForSlides();
 }
 
-// Muestra las miniaturas correctas para cada slide
 function renderThumbsForSlides() {
   state.slides.forEach((s, i) => {
     const box = $("thumbs-" + i);
@@ -427,7 +436,7 @@ function renderThumbsForSlides() {
     const role = slideRole(i);
 
     if (role === "contenido" && s.bgSource === "myDesign") {
-      fillThumbs(box, state.myDesigns, s.designImg, (m) => {
+      fillThumbs(box, state.myDesigns, s.designImg, m => {
         s.designImg = m.img;
         renderSlideEditor();
       }, "Sube diseños en la sección 3.");
@@ -436,7 +445,7 @@ function renderThumbsForSlides() {
     if (role === "contenido") { box.innerHTML = ""; return; }
 
     if (s.bgSource === "mine") {
-      fillThumbs(box, state.myImages, s.bgImg, (m) => {
+      fillThumbs(box, state.myImages, s.bgImg, m => {
         s.bgUrl = m.url; s.bgImg = m.img; s.bgCredit = "";
         renderThumbsForSlides();
       }, "Sube fotos en la sección 3.");
@@ -510,7 +519,7 @@ function loadImage(src) {
   });
 }
 
-// ============ UTILIDADES DE DIBUJO ============
+// ============ UTILIDADES DE TEXTO Y DIBUJO ============
 function wrapText(ctx, text, maxWidth) {
   const lines = [];
   text.split("\n").forEach(par => {
@@ -525,17 +534,63 @@ function wrapText(ctx, text, maxWidth) {
   return lines;
 }
 
-// Ajusta el tamaño de letra para que el texto quepa en ancho y alto.
-// Deja ctx.font configurado con el tamaño final.
-function fitText(ctx, text, family, startSize, maxW, maxH) {
+// Reparte el texto en líneas con su fuente, tamaño y color.
+// Con "mix", cada línea alterna sans / script / titular.
+function layoutText(ctx, text, o, maxW, maxH, startSize) {
   let size = startSize;
   while (true) {
-    ctx.font = `bold ${size}px ${family}`;
+    const mix = o.font === "mix";
+    const baseFamily = mix ? MIX[0].family : o.font;
+    ctx.font = `bold ${size}px ${baseFamily}`;
     const lines = wrapText(ctx, text, maxW);
-    const lineH = size * 1.22;
-    if (lines.length * lineH <= maxH || size <= 22) return { lines, size, lineH };
+    const items = lines.map((ln, idx) => {
+      const k = mix ? idx % 3 : 0;
+      const m = mix ? MIX[k] : null;
+      const sz = size * (m ? m.scale : 1);
+      return {
+        text: ln,
+        family: m ? m.family : o.font,
+        weight: m ? m.weight : "700",
+        size: sz,
+        color: mix && k === 1 ? o.accent : o.textColor,
+        lh: sz * 1.2
+      };
+    });
+    const height = items.reduce((a, it) => a + it.lh, 0);
+    const widthOk = items.every(it => {
+      ctx.font = `${it.weight} ${it.size}px ${it.family}`;
+      return ctx.measureText(it.text).width <= maxW * 1.02;
+    });
+    if ((height <= maxH && widthOk) || size <= 22) return { items, height };
     size -= 2;
   }
+}
+
+// Dibuja las líneas ya calculadas
+function drawItems(ctx, items, align, ax, aw, y, o) {
+  ctx.save();
+  ctx.textBaseline = "top";
+  if (o.shadow) { ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 6; }
+  let cy = y;
+  items.forEach(it => {
+    ctx.font = `${it.weight} ${it.size}px ${it.family}`;
+    ctx.fillStyle = it.color;
+    const tw = ctx.measureText(it.text).width;
+    const x = align === "center" ? ax + (aw - tw) / 2 : ax;
+    if (o.highlightKeyword && o.keyword && it.text.toUpperCase().includes(o.keyword.toUpperCase())) {
+      ctx.save();
+      ctx.shadowColor = "transparent";
+      ctx.strokeStyle = GOLD; ctx.lineWidth = Math.max(3, it.size * 0.06);
+      ctx.strokeRect(x - it.size * 0.4, cy - it.size * 0.1, tw + it.size * 0.8, it.size * 1.2);
+      ctx.fillStyle = GOLD;
+      ctx.fillText(it.text, x, cy);
+      ctx.restore();
+    } else {
+      ctx.fillText(it.text, x, cy);
+    }
+    cy += it.lh;
+  });
+  ctx.restore();
 }
 
 function drawCover(ctx, img, x, y, w, h) {
@@ -549,52 +604,24 @@ function hexToRgba(hex, a) {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
-// Dibuja las líneas de texto. align: "left" | "center"
-function drawLines(ctx, lines, lineH, align, pad, W, y, color, keyword, highlightKeyword) {
-  ctx.fillStyle = color;
-  ctx.textBaseline = "top";
-  const size = parseFloat(ctx.font.match(/(\d+(\.\d+)?)px/)[1]);
-  lines.forEach((ln, idx) => {
-    const tw = ctx.measureText(ln).width;
-    const x = align === "center" ? (W - tw) / 2 : pad;
-    const py = y + idx * lineH;
-    if (highlightKeyword && keyword && ln.toUpperCase().includes(keyword.toUpperCase())) {
-      ctx.save();
-      ctx.strokeStyle = GOLD; ctx.lineWidth = Math.max(3, size * 0.06);
-      ctx.strokeRect(x - size * 0.4, py - size * 0.15, tw + size * 0.8, size * 1.2);
-      ctx.fillStyle = GOLD;
-      ctx.fillText(ln, x, py);
-      ctx.restore();
-    } else {
-      ctx.fillText(ln, x, py);
-    }
-  });
-}
-
-// ============ DISEÑOS SENCILLOS (generados en código) ============
+// Diseños sencillos generados en código
 function drawPattern(ctx, name, W, H, color) {
   ctx.save();
   ctx.strokeStyle = color; ctx.fillStyle = color;
   switch (name) {
-    case "marco": {
-      ctx.globalAlpha = 0.9;
-      ctx.lineWidth = W * 0.006;
+    case "marco":
+      ctx.globalAlpha = 0.9; ctx.lineWidth = W * 0.006;
       ctx.strokeRect(W * 0.05, W * 0.05, W * 0.9, H - W * 0.1);
       break;
-    }
-    case "lineas": {
+    case "lineas":
       ctx.globalAlpha = 0.18; ctx.lineWidth = 3;
-      for (let y = H * 0.08; y < H; y += H * 0.07) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-      }
+      for (let y = H * 0.08; y < H; y += H * 0.07) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
       break;
-    }
-    case "circulos": {
+    case "circulos":
       ctx.globalAlpha = 0.14;
       ctx.beginPath(); ctx.arc(W * 0.95, H * 0.05, W * 0.38, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(W * 0.05, H * 0.95, W * 0.3, 0, Math.PI * 2); ctx.fill();
       break;
-    }
     case "puntos": {
       ctx.globalAlpha = 0.25;
       const step = W * 0.05;
@@ -603,14 +630,11 @@ function drawPattern(ctx, name, W, H, color) {
       }
       break;
     }
-    case "bloque": {
-      ctx.globalAlpha = 0.9;
-      ctx.fillRect(0, 0, W * 0.04, H);
-      ctx.globalAlpha = 0.15;
-      ctx.fillRect(W * 0.8, 0, W * 0.2, H * 0.12);
+    case "bloque":
+      ctx.globalAlpha = 0.9; ctx.fillRect(0, 0, W * 0.04, H);
+      ctx.globalAlpha = 0.15; ctx.fillRect(W * 0.8, 0, W * 0.2, H * 0.12);
       break;
-    }
-    case "ondas": {
+    case "ondas":
       ctx.globalAlpha = 0.3; ctx.lineWidth = 6;
       [H * 0.12, H * 0.88].forEach(base => {
         ctx.beginPath();
@@ -621,109 +645,142 @@ function drawPattern(ctx, name, W, H, color) {
         ctx.stroke();
       });
       break;
-    }
-    default: break; // "ninguno"
+    default: break;
   }
   ctx.restore();
 }
 
 // ============ RENDER DE CADA SLIDE ============
 function renderSlide(canvas, s, index, total, base) {
-  // Cada slide usa su propio estilo; si no tiene, usa el general
+  // Cada slide usa su propio estilo; si no tiene, el general
   const o = { ...base, style: s.style || base.style };
   const { W, H, font, bg, fg, accent, style, keyword, upper } = o;
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
-  const first = index === 0, last = index === total - 1;
+  const first = index === 0, last = index === total - 1, content = !first && !last;
   const pad = W * 0.09, maxW = W - pad * 2;
+  const text = (first || last) && upper ? s.text.toUpperCase() : s.text;
+  const dark = style === "luxe", kraft = style === "kraft";
+  const hasPhoto = !content && !!s.bgImg;
+  const useDesign = content && s.bgSource === "myDesign" && !!s.designImg;
 
-  if (!first && !last) {
-    renderContentSlide(ctx, s, W, H, o, pad, maxW);
-  } else {
-    renderEdgeSlide(ctx, s, W, H, o, first, pad, maxW, upper);
+  // ---- 1. Fondo ----
+  let baseColor = dark ? "#14241e" : kraft ? KRAFT : (content ? bg : (first ? bg : "#1a2a24"));
+  ctx.fillStyle = baseColor; ctx.fillRect(0, 0, W, H);
+
+  if (useDesign) {
+    drawCover(ctx, s.designImg, 0, 0, W, H);
+  } else if (content) {
+    drawPattern(ctx, s.pattern || "marco", W, H, accent);
+  } else if (hasPhoto && style !== "minimal" && style !== "polaroid" && style !== "cita") {
+    drawCover(ctx, s.bgImg, 0, 0, W, H);
+    ctx.fillStyle = first ? "rgba(0,0,0,0.42)" : "rgba(10,25,20,0.72)";
+    ctx.fillRect(0, 0, W, H);
   }
 
-  // Pista "Desliza" y crédito de foto
+  // Color de texto según el fondo
+  const onPhoto = (hasPhoto && style !== "minimal" && style !== "polaroid" && style !== "cita") || useDesign;
+  let txt = dark ? CREAM : kraft ? "#2b2118" : (onPhoto ? "#ffffff" : fg);
+  if (useDesign) txt = dark ? CREAM : fg;
+
+  // ---- 2. Área de texto y elementos por estilo ----
+  let area = { x: pad, w: maxW, y0: H * 0.2, h: H * 0.6 };
+  let align = "center";
+  let textColorOverride = null;
+  let band = false;
+  const startSize = content ? W * 0.064 : W * (first ? 0.095 : 0.078);
+
+  if (content) {
+    align = (style === "editorial" || kraft || style === "bold") ? "left" : "center";
+    if (useDesign) {
+      // Panel del color de fondo para leer el texto sobre la imagen
+      area = { x: pad, w: maxW - W * 0.04, y0: H * 0.2, h: H * 0.6 };
+    }
+  } else if (style === "polaroid") {
+    const cw = W * 0.84, ch = H * 0.74, cx = (W - cw) / 2, cy = H * 0.13;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.18)"; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(cx, cy, cw, ch, 22); ctx.fill();
+    ctx.restore();
+    if (s.bgImg) {
+      ctx.save(); ctx.beginPath(); ctx.roundRect(cx + 30, cy + 30, cw - 60, ch * 0.5, 14); ctx.clip();
+      drawCover(ctx, s.bgImg, cx + 30, cy + 30, cw - 60, ch * 0.5); ctx.restore();
+    }
+    area = { x: cx + 30, w: cw - 60, y0: cy + ch * 0.58, h: ch * 0.36 };
+    align = "left"; textColorOverride = "#1d1b19";
+  } else if (style === "cita") {
+    if (s.bgImg) {
+      const r = W * 0.18, cx = W / 2, cy = H * 0.3;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+      drawCover(ctx, s.bgImg, cx - r, cy - r, r * 2, r * 2); ctx.restore();
+      ctx.strokeStyle = accent; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(cx, cy, r + 8, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.font = `bold ${W * 0.2}px Georgia, serif`;
+    ctx.fillStyle = accent; ctx.globalAlpha = 0.25;
+    ctx.fillText("“", pad, H * 0.44);
+    ctx.globalAlpha = 1;
+    area = { x: pad, w: maxW, y0: H * 0.52, h: H * 0.34 };
+  } else if (style === "editorial") {
+    area = { x: pad, w: maxW, y0: H * 0.5, h: H * 0.4 };
+    align = "left";
+  } else if (style === "minimal") {
+    area = { x: pad, w: maxW, y0: H * 0.25, h: H * 0.5 };
+  }
+
+  if (style === "bold" && (first || last)) band = true;
+
+  // ---- 3. Texto ----
+  const layout = layoutText(ctx, text, {
+    font, accent,
+    textColor: textColorOverride || txt
+  }, area.w, area.h, startSize);
+  const y = area.y0 + (area.h - layout.height) / 2;
+
+  if (band) {
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, y - W * 0.02, W, layout.height + W * 0.04);
+    if (!textColorOverride) {
+      layout.items.forEach(it => it.color = "#ffffff");
+    }
+  }
+
+  if (useDesign) {
+    ctx.fillStyle = hexToRgba(bg, 0.88);
+    ctx.beginPath(); ctx.roundRect(pad * 0.5, y - pad * 0.4, W - pad, layout.height + pad * 0.8, 24); ctx.fill();
+  }
+
+  drawItems(ctx, layout.items, align, area.x, area.w, y, {
+    keyword,
+    highlightKeyword: last,
+    shadow: font === "mix" && onPhoto
+  });
+
+  // Marco dorado del Lujo oscuro en el CTA
+  if (dark && last) {
+    ctx.save();
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 4;
+    ctx.strokeRect(pad * 0.5, pad * 0.5, W - pad, H - pad);
+    ctx.restore();
+  }
+
+  // ---- 4. Pista "Desliza" y crédito ----
   if (!last) {
     ctx.save();
-    ctx.font = `${Math.round(W * 0.034)}px ${font}`;
-    ctx.fillStyle = (first && s.bgImg) ? "#ffffff" : (style === "luxe" ? CREAM : fg);
+    ctx.font = `${Math.round(W * 0.034)}px ${font === "mix" ? MIX[0].family : font}`;
+    ctx.fillStyle = onPhoto ? "#ffffff" : (dark ? CREAM : fg);
     ctx.textAlign = "right";
     ctx.fillText("Desliza →", W - pad * 0.8, H - pad * 0.9);
     ctx.restore();
   }
   if (s.bgCredit) {
     ctx.save();
-    ctx.font = `${Math.round(W * 0.022)}px ${font}`;
+    ctx.font = `${Math.round(W * 0.022)}px ${font === "mix" ? MIX[0].family : font}`;
     ctx.fillStyle = "rgba(255,255,255,0.9)";
     ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 6;
     ctx.fillText(s.bgCredit, pad * 0.8, H - pad * 0.6);
     ctx.restore();
   }
-}
-
-// Slides de contenido: diseño sencillo o imagen completa del usuario
-function renderContentSlide(ctx, s, W, H, o, pad, maxW) {
-  const { font, bg, fg, accent, style, keyword } = o;
-  const dark = style === "luxe";
-  const kraft = style === "kraft";
-  const base = dark ? "#14241e" : kraft ? KRAFT : bg;
-  const txt = dark ? CREAM : kraft ? "#2b2118" : fg;
-
-  const useDesign = s.bgSource === "myDesign" && s.designImg;
-  if (useDesign) {
-    drawCover(ctx, s.designImg, 0, 0, W, H);
-  } else {
-    ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
-    drawPattern(ctx, s.pattern || "marco", W, H, accent);
-  }
-
-  const text = s.text;
-  const align = (style === "editorial" || kraft || style === "bold") ? "left" : "center";
-  const f = fitText(ctx, text, font, W * 0.064, maxW - (useDesign ? W * 0.08 : 0), H * 0.62);
-  const blockH = f.lines.length * f.lineH;
-  const y = (H - blockH) / 2;
-
-  // Con imagen completa, panel de color detrás del texto para que se lea
-  if (useDesign) {
-    const px = pad * 0.5, pw = W - pad;
-    ctx.save();
-    ctx.fillStyle = hexToRgba(base, 0.88);
-    ctx.beginPath(); ctx.roundRect(px, y - pad * 0.4, pw, blockH + pad * 0.8, 24); ctx.fill();
-    ctx.restore();
-    ctx.font = `bold ${f.size}px ${font}`;
-  }
-
-  drawLines(ctx, f.lines, f.lineH, align, pad, W, y, txt, keyword, false);
-}
-
-// Gancho y CTA: foto de fondo
-function renderEdgeSlide(ctx, s, W, H, o, first, pad, maxW, upper) {
-  const { font, bg, fg, accent, style, keyword } = o;
-  const text = upper ? s.text.toUpperCase() : s.text;
-
-  ctx.fillStyle = first ? bg : (style === "luxe" ? "#14241e" : "#1a2a24");
-  ctx.fillRect(0, 0, W, H);
-
-  if (s.bgImg) {
-    drawCover(ctx, s.bgImg, 0, 0, W, H);
-    ctx.fillStyle = first ? "rgba(0,0,0,0.42)" : "rgba(10,25,20,0.72)";
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  const txt = s.bgImg || !first ? CREAM : fg;
-  const startSize = W * (first ? 0.095 : 0.078);
-  const f = fitText(ctx, text, font, startSize, maxW, H * 0.6);
-  const blockH = f.lines.length * f.lineH;
-  const y = (H - blockH) / 2;
-
-  // Banda de acento detrás del gancho en estilo "Banda color"
-  if (first && style === "bold") {
-    ctx.fillStyle = accent;
-    ctx.fillRect(0, y - f.size * 0.2, W, blockH + f.size * 0.4);
-  }
-
-  drawLines(ctx, f.lines, f.lineH, "center", pad, W, y, first && style === "bold" ? "#ffffff" : txt, keyword, !first);
 }
 
 function currentOpts() {
@@ -745,7 +802,14 @@ $("renderBtn").onclick = renderPreview;
 async function renderPreview() {
   if (!state.slides.length) return;
   const opts = currentOpts();
-  try { await document.fonts.load(`bold 60px ${opts.font}`); } catch (e) {}
+  try {
+    await Promise.all([
+      document.fonts.load(`bold 60px ${opts.font === "mix" ? MIX[0].family : opts.font}`),
+      document.fonts.load(`700 60px 'Dancing Script'`),
+      document.fonts.load(`400 60px 'Bebas Neue'`),
+      document.fonts.load(`900 60px 'Montserrat'`)
+    ]);
+  } catch (e) {}
   const box = $("preview");
   box.innerHTML = "";
   state.slides.forEach((s, i) => {
