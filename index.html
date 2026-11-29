@@ -222,6 +222,20 @@ function renderMyThumbs() {
   });
 }
 
+// ============ PARSEO ROBUSTO DEL JSON ============
+function extractJson(raw) {
+  // Quita bloques ```json ... ``` si la IA los incluyó
+  let text = raw.replace(/```json|```/g, "").trim();
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start === -1 || end === -1) throw new Error("La IA no devolvió JSON. Respuesta: " + raw.slice(0, 200));
+  try {
+    return JSON.parse(text.slice(start, end + 1));
+  } catch (e) {
+    throw new Error("JSON inválido: " + e.message + ". Inicio de la respuesta: " + raw.slice(0, 200));
+  }
+}
+
 // ============ GENERAR TEXTOS CON CLAUDE ============
 $("genText").onclick = async () => {
   const key = $("claudeKey").value.trim();
@@ -260,14 +274,15 @@ ${$("wantCaption").checked ? "El caption: 3-5 líneas, termina con el CTA, máxi
       },
       body: JSON.stringify({
         model: "claude-haiku-5-5",
-        max_tokens: 2000,
+        max_tokens: 4000,
         messages: [{ role: "user", content: prompt }]
       })
     });
     if (!res.ok) throw new Error("Error de API: " + res.status + " " + (await res.text()));
     const data = await res.json();
+    if (data.stop_reason === "max_tokens") throw new Error("La respuesta se cortó. Reduce la cantidad de slides o intenta de nuevo.");
     const raw = data.content.map(c => c.text || "").join("").trim();
-    const json = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+    const json = extractJson(raw);
 
     const bgSource = $("bgSource").value;
     state.slides = json.slides.map(s => ({
